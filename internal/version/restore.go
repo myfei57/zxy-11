@@ -18,6 +18,18 @@ func Restore(state *store.State, objectID string, number int) error {
 	if !ok {
 		return object.ErrNotFound
 	}
+	// Clear the delete marker before publishing the old version. A failure
+	// here must leave the object still flagged deleted rather than published
+	// with a stale tombstone — the half-restored state where the list still
+	// shows the marker yet the object reads back content.
+	if err := removeMarker(state, objectID); err != nil {
+		return err
+	}
+	v.Status = store.ObjectActive
+	v.CreatedAt = time.Now().UTC()
+	if err := state.PutVersion(v); err != nil {
+		return err
+	}
 	if err := object.MarkActive(state, objectID); err != nil {
 		return err
 	}
@@ -26,12 +38,7 @@ func Restore(state *store.State, objectID string, number int) error {
 	if err := state.PutObject(o); err != nil {
 		return err
 	}
-	v.Status = store.ObjectActive
-	v.CreatedAt = time.Now().UTC()
-	if err := state.PutVersion(v); err != nil {
-		return err
-	}
-	return removeMarker(state, objectID)
+	return nil
 }
 
 // removeMarker durably removes the delete marker of an object version.
