@@ -10,9 +10,8 @@ import (
 )
 
 var (
-	ErrNotFound    = errors.New("bucket not found")
-	ErrNotActive   = errors.New("bucket is not active")
-	ErrNotDeleting = errors.New("bucket is not in deleting state")
+	ErrNotFound  = errors.New("bucket not found")
+	ErrNotActive = errors.New("bucket is not active")
 )
 
 // Create registers a new bucket under a tenant.
