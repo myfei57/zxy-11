@@ -9,16 +9,18 @@ import (
 )
 
 // Archive migrates an object to the archive tier and then marks it archived.
-// The archived flag flips only after the data migration succeeds.
+// The archived flag flips only after the data migration succeeds, so a failed
+// migration never leaves an object readable as archived from a tier that has
+// no data yet.
 func Archive(state *store.State, objectID string) error {
 	o, ok := state.Object(objectID)
 	if !ok {
 		return object.ErrNotFound
 	}
-	if err := object.MarkArchived(state, objectID); err != nil {
+	if err := migrate(state, o); err != nil {
 		return err
 	}
-	return migrate(state, o)
+	return object.MarkArchived(state, objectID)
 }
 
 // migrate durably moves the object data to the archive tier.
