@@ -4,9 +4,8 @@ import "time"
 
 // State machine constants shared across the object storage control plane.
 const (
-	BucketActive   = "active"
-	BucketDeleting = "deleting"
-	BucketPurged   = "purged"
+	BucketActive = "active"
+	BucketPurged = "purged"
 
 	ObjectActive   = "active"
 	ObjectArchived = "archived"

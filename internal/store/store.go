@@ -1,6 +1,7 @@
 package store
 
 import (
+	"os"
 	"path/filepath"
 	"sort"
 	"sync"
@@ -108,10 +109,15 @@ func (s *State) PutObject(o *Object) error {
 	return SaveJSON(filepath.Join(s.root, "objects", o.ID+".json"), o)
 }
 
-// RemoveObject deletes an object record from the registry.
+// RemoveObject deletes an object record from the registry and from disk.
+// The in-memory record is dropped only after the object file is gone, so a
+// crash never leaves the file orphaned with no registry entry pointing at it.
 func (s *State) RemoveObject(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if err := os.Remove(filepath.Join(s.root, "objects", id+".json")); err != nil && !os.IsNotExist(err) {
+		return err
+	}
 	delete(s.objects, id)
 	return nil
 }
