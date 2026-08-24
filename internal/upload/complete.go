@@ -19,6 +19,13 @@ func Complete(state *store.State, id string) (*store.Object, error) {
 	if u.Status != store.UploadSealed {
 		return nil, ErrState
 	}
+	// Verify the integrity of every part before committing anything durable.
+	// Computing the checksum first guarantees a corrupt part can never reach the
+	// store: if this fails we return early, before any object record, manifest or
+	// merged status is written, so there is nothing for a later read to pick up.
+	if err := chunk.VerifyAll(state, id); err != nil {
+		return nil, err
+	}
 	o, err := object.Register(state, u.BucketID, u.Key, u.Reserved)
 	if err != nil {
 		return nil, err
@@ -31,9 +38,6 @@ func Complete(state *store.State, id string) (*store.Object, error) {
 	u.Status = store.UploadMerged
 	u.UpdatedAt = time.Now().UTC()
 	if err := state.PutUpload(u); err != nil {
-		return nil, err
-	}
-	if err := chunk.VerifyAll(state, id); err != nil {
 		return nil, err
 	}
 	return o, nil
